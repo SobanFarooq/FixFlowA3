@@ -1,0 +1,12 @@
+---
+alwaysApply: true
+---
+- Read docs/SPEC.md before each task. Implement only the requested build phase.
+- NestJS 10 + TypeScript strict. Controllers are thin; business rules live in services.
+- Inject the store only via @Inject(FIXFLOW_STORE). Never `new` a service or store in src/.
+- Every check-then-write must run inside store.atomic() with no await inside it.
+- Never log or return passwords, hashes, tokens, or Authorization headers.
+- Do not put ownership checks in guards; use RequestAccessPolicy in services.
+- Check order for actions: 404 exists -> 403 permitted -> 409 state/limits -> write.
+- After each phase: run build, lint, and tests, and fix errors before stopping.
+- Do not add features, libraries, or files outside the spec.

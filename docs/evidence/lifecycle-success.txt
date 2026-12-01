@@ -1,0 +1,4 @@
+﻿=== SUCCESS (POST /api/requests) ===
+HTTP 201
+X-Request-Id: ac96fa7b-06fd-4a78-a7cc-8c6f4eb6a9ff
+{"success":true,"data":{"title":"Projector flickering in Hall B","description":"The projector in Hall B flickers and turns off during lectures repeatedly.","categoryId":3,"building":"Science Block","room":"B-204","priority":"HIGH","status":"OPEN","requesterId":1,"id":6,"assignedTechnicianId":null,"resolutionNote":null,"resolvedByTechnicianId":null,"createdAt":"2026-12-01T05:27:13.081Z","updatedAt":"2026-12-01T05:27:13.081Z"},"requestId":"ac96fa7b-06fd-4a78-a7cc-8c6f4eb6a9ff"}

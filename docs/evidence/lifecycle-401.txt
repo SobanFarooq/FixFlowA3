@@ -1,0 +1,4 @@
+﻿=== AUTH FAILURE (GET /api/dashboard, no token) ===
+HTTP 401
+X-Request-Id: 51db094c-8d23-45ee-b0be-e499f88c9e9e
+

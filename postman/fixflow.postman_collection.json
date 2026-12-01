@@ -1,0 +1,145 @@
+{
+  "info": {
+    "name": "FixFlow API",
+    "description": "Campus Maintenance and Service Dispatch System. Variables: baseUrl and role tokens (no real credentials). Run the happy-path folder top to bottom; rejected-request folder checks error codes.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api" },
+    { "key": "requesterToken", "value": "" },
+    { "key": "technicianToken", "value": "" },
+    { "key": "dispatcherToken", "value": "" },
+    { "key": "requestId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login requester (alice)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('requesterToken', pm.response.json().data.accessToken);"
+            ] } }
+          ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@campus.edu\",\n  \"password\": \"Demo1234\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+        },
+        {
+          "name": "Login technician (carol)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('technicianToken', pm.response.json().data.accessToken);"
+            ] } }
+          ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"carol@campus.edu\",\n  \"password\": \"Demo1234\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+        },
+        {
+          "name": "Login dispatcher (frank)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('dispatcherToken', pm.response.json().data.accessToken);"
+            ] } }
+          ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"frank@campus.edu\",\n  \"password\": \"Demo1234\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+        },
+        {
+          "name": "Register duplicate email -> 409",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('409', () => pm.response.to.have.status(409));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Dup User\",\n  \"email\": \"alice@campus.edu\",\n  \"password\": \"Password1\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] } }
+        },
+        {
+          "name": "Register role escalation -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('400', () => pm.response.to.have.status(400));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Hacker\",\n  \"email\": \"hacker@campus.edu\",\n  \"password\": \"Password1\",\n  \"role\": \"DISPATCHER\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] } }
+        },
+        {
+          "name": "Wrong password -> 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('401', () => pm.response.to.have.status(401));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" } ], "body": { "mode": "raw", "raw": "{\n  \"email\": \"alice@campus.edu\",\n  \"password\": \"WrongPass9\"\n}" }, "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] } }
+        }
+      ]
+    },
+    {
+      "name": "Happy path workflow",
+      "item": [
+        {
+          "name": "Create request -> 201",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('201', () => pm.response.to.have.status(201));",
+            "pm.test('wrapped', () => pm.expect(pm.response.json().success).to.be.true);",
+            "pm.collectionVariables.set('requestId', pm.response.json().data.id);"
+          ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Projector broken in Hall A\",\n  \"description\": \"The ceiling projector in Hall A does not turn on during any of the lectures.\",\n  \"categoryId\": 1,\n  \"building\": \"Science Block\",\n  \"room\": \"A-101\",\n  \"priority\": \"HIGH\"\n}" }, "url": { "raw": "{{baseUrl}}/requests", "host": ["{{baseUrl}}"], "path": ["requests"] } }
+        },
+        {
+          "name": "Assign to technician -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{dispatcherToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"technicianId\": 3\n}" }, "url": { "raw": "{{baseUrl}}/requests/{{requestId}}/assign", "host": ["{{baseUrl}}"], "path": ["requests", "{{requestId}}", "assign"] } }
+        },
+        {
+          "name": "Start -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Authorization", "value": "Bearer {{technicianToken}}" } ], "url": { "raw": "{{baseUrl}}/requests/{{requestId}}/start", "host": ["{{baseUrl}}"], "path": ["requests", "{{requestId}}", "start"] } }
+        },
+        {
+          "name": "Resolve -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{technicianToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"resolutionNote\": \"Replaced the projector bulb and verified it works for a complete lecture.\"\n}" }, "url": { "raw": "{{baseUrl}}/requests/{{requestId}}/resolve", "host": ["{{baseUrl}}"], "path": ["requests", "{{requestId}}", "resolve"] } }
+        },
+        {
+          "name": "Close -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "url": { "raw": "{{baseUrl}}/requests/{{requestId}}/close", "host": ["{{baseUrl}}"], "path": ["requests", "{{requestId}}", "close"] } }
+        },
+        {
+          "name": "Feedback -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Fast and professional.\"\n}" }, "url": { "raw": "{{baseUrl}}/requests/{{requestId}}/feedback", "host": ["{{baseUrl}}"], "path": ["requests", "{{requestId}}", "feedback"] } }
+        },
+        {
+          "name": "Dashboard (requester) -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "url": { "raw": "{{baseUrl}}/dashboard", "host": ["{{baseUrl}}"], "path": ["dashboard"] } }
+        }
+      ]
+    },
+    {
+      "name": "Rejected requests",
+      "item": [
+        {
+          "name": "Missing token -> 401",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('401', () => pm.response.to.have.status(401));" ] } } ],
+          "request": { "method": "GET", "header": [], "url": { "raw": "{{baseUrl}}/dashboard", "host": ["{{baseUrl}}"], "path": ["dashboard"] } }
+        },
+        {
+          "name": "Short description -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('400', () => pm.response.to.have.status(400));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Bad request here\",\n  \"description\": \"short\",\n  \"categoryId\": 1,\n  \"building\": \"Main\",\n  \"room\": \"1\",\n  \"priority\": \"HIGH\"\n}" }, "url": { "raw": "{{baseUrl}}/requests", "host": ["{{baseUrl}}"], "path": ["requests"] } }
+        },
+        {
+          "name": "Malformed id -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('400', () => pm.response.to.have.status(400));" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "url": { "raw": "{{baseUrl}}/requests/abc", "host": ["{{baseUrl}}"], "path": ["requests", "abc"] } }
+        },
+        {
+          "name": "Invalid pagination -> 400",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('400', () => pm.response.to.have.status(400));" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{requesterToken}}" } ], "url": { "raw": "{{baseUrl}}/requests?limit=51", "host": ["{{baseUrl}}"], "path": ["requests"], "query": [ { "key": "limit", "value": "51" } ] } }
+        },
+        {
+          "name": "Technician tries to create -> 403",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('403', () => pm.response.to.have.status(403));" ] } } ],
+          "request": { "method": "POST", "header": [ { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{technicianToken}}" } ], "body": { "mode": "raw", "raw": "{\n  \"title\": \"Technician cannot create\",\n  \"description\": \"This request body is valid but the role is not allowed to create requests.\",\n  \"categoryId\": 1,\n  \"building\": \"Main\",\n  \"room\": \"2\",\n  \"priority\": \"LOW\"\n}" }, "url": { "raw": "{{baseUrl}}/requests", "host": ["{{baseUrl}}"], "path": ["requests"] } }
+        },
+        {
+          "name": "Technician ratings report (dispatcher) -> 200",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] } } ],
+          "request": { "method": "GET", "header": [ { "key": "Authorization", "value": "Bearer {{dispatcherToken}}" } ], "url": { "raw": "{{baseUrl}}/reports/technicians", "host": ["{{baseUrl}}"], "path": ["reports", "technicians"] } }
+        }
+      ]
+    }
+  ]
+}

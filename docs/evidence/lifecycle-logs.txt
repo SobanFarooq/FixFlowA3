@@ -1,0 +1,27 @@
+FixFlow lifecycle trace (LIFECYCLE_TRACE=true) — captured from a running server.
+Instrumented route: POST /api/requests (protected). Each request gets an X-Request-Id.
+
+--- SUCCESS: POST /api/requests -> 201 ---
+[LifecycleTrace] [ac96fa7b-...] JwtAuthGuard
+[LifecycleTrace] [ac96fa7b-...] RolesGuard
+[LifecycleTrace] [ac96fa7b-...] interceptor:before
+[LifecycleTrace] [ac96fa7b-...] pipe:validation
+[LifecycleTrace] [ac96fa7b-...] controller
+[LifecycleTrace] [ac96fa7b-...] interceptor:after
+[HttpRequest] POST /api/requests 201 6.0ms requestId=ac96fa7b-...
+
+--- AUTH FAILURE: GET /api/dashboard (no token) -> 401 ---
+[LifecycleTrace] [51db094c-...] JwtAuthGuard
+[HttpRequest] GET /api/dashboard 401 2.4ms requestId=51db094c-...
+(Skipped after the guard rejects: RolesGuard, interceptor, pipes, controller, service.)
+
+--- VALIDATION FAILURE: POST /api/requests (short description) -> 400 ---
+[LifecycleTrace] [08de8e87-...] JwtAuthGuard
+[LifecycleTrace] [08de8e87-...] RolesGuard
+[LifecycleTrace] [08de8e87-...] interceptor:before
+[LifecycleTrace] [08de8e87-...] pipe:validation
+[HttpRequest] POST /api/requests 400 3.4ms requestId=08de8e87-...
+(Skipped after the pipe rejects: controller, service, interceptor:after.)
+
+Note: the finish log is emitted by the middleware on the response 'finish' event,
+so it captures 401/400 failures that never reach the interceptor.
